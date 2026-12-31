@@ -20,7 +20,7 @@ namespace CATHODE
         public static new Implementation Implementation = Implementation.CREATE | Implementation.LOAD | Implementation.SAVE;
 
         public BML(string path) : base(path) { }
-        public BML(MemoryStream stream, string path = "") : base(stream, path) { }
+        public BML(Stream stream, string path = "") : base(stream, path) { }
         public BML(byte[] data, string path = "") : base(data, path) { }
 
         private Header _header;
@@ -31,7 +31,7 @@ namespace CATHODE
         private static readonly object _poolLock = new object();
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             lock (_poolLock)
             {
