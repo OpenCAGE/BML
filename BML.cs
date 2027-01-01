@@ -20,7 +20,7 @@ namespace CATHODE
         public static new Implementation Implementation = Implementation.CREATE | Implementation.LOAD | Implementation.SAVE;
 
         public BML(string path) : base(path) { }
-        public BML(MemoryStream stream, string path = "") : base(stream, path) { }
+        public BML(Stream stream, string path = "") : base(stream, path) { }
         public BML(byte[] data, string path = "") : base(data, path) { }
 
         private Header _header;
@@ -31,7 +31,7 @@ namespace CATHODE
         private static readonly object _poolLock = new object();
 
         #region FILE_IO
-        override protected bool LoadInternal(MemoryStream stream)
+        override protected bool LoadInternal(Stream stream)
         {
             lock (_poolLock)
             {
@@ -55,29 +55,35 @@ namespace CATHODE
 
         override protected bool SaveInternal()
         {
-            byte[] content = ToBytes();
-            if (content == null) return false;
-            File.WriteAllBytes(_filepath, content);
-            return true;
-        }
+			using (FileStream stream = File.OpenWrite(_filepath)) {
+                return SerialiseToStream(stream);
+            };
+		}
 
-        /// <summary>
-        /// Serialise to the BML byte image, for the files that live inside a PAK rather than loose on
-        /// disk - a skeleton definition, for one.
-        /// </summary>
-        public byte[] ToBytes()
+		/// <summary>
+		/// Serialise to the BML byte image, for the files that live inside a PAK rather than loose on
+		/// disk - a skeleton definition, for one.
+		/// </summary>
+		public byte[] ToBytes()
+		{
+			using (MemoryStream stream = new())
+			{
+				bool success = SerialiseToStream(stream);
+				return success ? stream.ToArray() : null;
+			}
+		}
+
+		/// <summary>
+		/// Serialise to the BML byte image, for the files that live inside a PAK rather than loose on
+		/// disk - a skeleton definition, for one.
+		/// </summary>
+		public bool SerialiseToStream(Stream output)
         {
             lock (_poolLock)
             {
-                using (MemoryStream output = new MemoryStream())
-                {
-                    using (BinaryWriter writer = new BinaryWriter(output))
-                    {
-                        if (!Write(writer)) return null;
-                    }
-                    return output.ToArray();
-                }
-            }
+				using BinaryWriter writer = new(output);
+				return Write(writer);
+			}
         }
 
         private bool Write(BinaryWriter writer)
